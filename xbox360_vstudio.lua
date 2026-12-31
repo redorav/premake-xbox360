@@ -6,7 +6,6 @@
 --
 
 	local p = premake
-
 	local xbox360 = p.modules.xbox360
 	local vstudio = p.vstudio
 

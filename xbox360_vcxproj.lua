@@ -87,6 +87,37 @@
 		end
 	end
 	
+	premake.override(vc2010.elements, "outputProperties", function(oldfn, cfg)
+		local elements = oldfn(cfg)
+		if cfg.system == premake.XBOX360 then
+			elements = table.join(elements, {
+				xbox360.deploymentroot,
+			})
+		end
+		return elements
+	end)
+	
+	function xbox360.deploymentroot(cfg)
+		if cfg.deploymentroot ~= nil then
+			vc2010.element("RemoteRoot", nil, "%s", cfg.deploymentroot)
+		end
+	end
+	
+--
+-- Extend itemDefinitionGroup
+--
+	
+	premake.override(vc2010.elements, "itemDefinitionGroup", function(oldfn, cfg)
+		local elements = oldfn(cfg)
+		if cfg.kind ~= p.UTILITY and cfg.system == premake.XBOX360 then
+			elements = table.join(elements, {
+				xbox360.deployConfig,
+				xbox360.imageXex,
+			})
+		end
+		return elements
+	end)
+	
 --
 -- Deployment Configuration
 --
@@ -141,22 +172,6 @@
 		
 		p.pop('</Deploy>')
 	end
-	
-	function xbox360.deploymentroot(cfg)
-		if cfg.deploymentroot ~= nil then
-			vc2010.element("RemoteRoot", nil, "%s", cfg.deploymentroot)
-		end
-	end
-	
-	premake.override(vc2010.elements, "outputProperties", function(oldfn, cfg)
-		local elements = oldfn(cfg)
-		if cfg.system == premake.XBOX360 then
-			elements = table.join(elements, {
-				xbox360.deploymentroot,
-			})
-		end
-		return elements
-	end)
 	
 --
 -- Xex Image Configuration
@@ -235,21 +250,6 @@
 		
 		p.pop('</ImageXex>')
 	end
-	
---
--- Extend itemDefinitionGroup
---
-	
-	premake.override(vc2010.elements, "itemDefinitionGroup", function(oldfn, cfg)
-		local elements = oldfn(cfg)
-		if cfg.kind ~= p.UTILITY and cfg.system == premake.XBOX360 then
-			elements = table.join(elements, {
-				xbox360.deployConfig,
-				xbox360.imageXex,
-			})
-		end
-		return elements
-	end)
 
 	
 	-- If any value is specified it confuses Visual Studio into thinking it's not an Xbox 360 project
@@ -364,7 +364,7 @@
 	end)
 	
 --
--- Extend Link
+-- Extend link
 --
 
 	-- Xbox 360 doesn't support things like EditAndContinue so just set the appropriate subset
