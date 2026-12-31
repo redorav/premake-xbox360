@@ -26,6 +26,16 @@
 	-- Add system tags for XBOX360
 	os.systemTags[p.XBOX360] = { "xbox360" }
 
+	-- The XDK only selects the static runtime when the generated configuration is named exactly Debug or Release
+	filter { "system:xbox360" }
+		staticruntime "On"
+
+	filter { "system:xbox360", "configurations:Debug" }
+		runtime "Debug"
+
+	filter { "system:xbox360", "configurations:Release" }
+		runtime "Release"
+
 	filter { "system:xbox360", "kind:ConsoleApp or WindowedApp" }
 		targetextension ".xex"
 		
