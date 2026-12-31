@@ -16,16 +16,19 @@
 -- Add Xbox 360 tools to vstudio actions
 --
 
+	-- Interestingly the Xbox 360 XDK requires VS2010 to be installed but works on any Visual Studio version
+	if vstudio.vs200x_architectures ~= nil then
+		vstudio.vs200x_architectures.xbox360 = "Xbox 360"
+	end
+
 	if vstudio.vs2010_architectures ~= nil then
-		-- Interestingly the Xbox 360 XDK requires VS2010 to be installed but works on any Visual Studio version
 		vstudio.vs2010_architectures.xbox360 = "Xbox 360"
 	end
 	
-	-- Premake bypasses concatenation if platform arch and config arch match
-	-- It's not a bug to do that but produces confusing projects and solutions
+	-- Keep explicit platform names in the configuration and let Premake handle an implicit platform
 	premake.override(vstudio, "projectPlatform", function(oldfn, cfg)
 	
-		if cfg.system == premake.XBOX360 then
+		if cfg.system == premake.XBOX360 and cfg.platform then
 			return cfg.buildcfg .. " " .. cfg.platform
 		else
 			return oldfn(cfg)
@@ -263,7 +266,8 @@
 	end)
 	
 --
--- Run the Xbox 360 XDK tasks in 32-bit MSBuild
+-- Run the Xbox 360 XDK tasks in 32-bit MSBuild. This fixes the issue that on 64-bit Visual Studio versions the 32-bit compilerProperties
+-- cannot be launched. With this we ensure any version of VS is compatible
 --
 
 	premake.override(vc2010, "importLanguageTargets", function(oldfn, prj)
@@ -290,11 +294,24 @@
 		p.pop("</PropertyGroup>")
 
 		-- The child builds a project directly, so pass the parent solution paths
+		local environment = "SolutionDir=$(SolutionDir);SolutionPath=$(SolutionPath);SolutionName=$(SolutionName);SolutionFileName=$(SolutionFileName);SolutionExt=$(SolutionExt)"
 		for _, action in ipairs(actions) do
 			p.push([[<Target Name="Xbox360%s" Condition="'$(_Xbox360MSBuild)' != ''">]], action)
-			p.w([[<Exec Command="$(_Xbox360MSBuild) /t:%s" EnvironmentVariables="SolutionDir=$(SolutionDir);SolutionPath=$(SolutionPath);SolutionName=$(SolutionName);SolutionFileName=$(SolutionFileName);SolutionExt=$(SolutionExt)" />]], action)
+			p.w([[<Exec Command="$(_Xbox360MSBuild) /t:%s" EnvironmentVariables="%s" />]], action, environment)
 			p.pop("</Target>")
 		end
+
+		-- The XDK calls CL directly, so let the child compile the selection and skip it in the parent
+		p.push([[<Target Name="Xbox360ClCompile" BeforeTargets="ClCompile" Condition="'$(_Xbox360MSBuild)' != ''">]])
+		p.w([[<Exec Command="$(_Xbox360MSBuild) /t:ClCompile" EnvironmentVariables="%s;SelectedFiles=$([MSBuild]::Escape('$(SelectedFiles)'))" />]], environment)
+		p.push("<ItemGroup>")
+		-- An escaped file list can leave the parent selection empty. The XDK still calls CL unless a batch is explicitly excluded
+		p.w([[<ClCompile Include="$(SelectedFiles)" Condition="'@(ClCompile)' == ''" />]])
+		p.push("<ClCompile>")
+		p.w("<ExcludedFromBuild>true</ExcludedFromBuild>")
+		p.pop("</ClCompile>")
+		p.pop("</ItemGroup>")
+		p.pop("</Target>")
 	end
 
 --
@@ -463,9 +480,9 @@
 	end
 	
 	premake.override(vc200x, "VCCLCompilerToolName", function(oldfn, cfg)	
-		local prjcfg, filecfg = config.normalize(cfg)			
+		local prjcfg, filecfg = p.config.normalize(cfg)
 		if prjcfg and prjcfg.system == premake.XBOX360 then	
-			if filecfg and fileconfig.hasCustomBuildRule(filecfg) then
+			if filecfg and p.fileconfig.hasCustomBuildRule(filecfg) then
 				return "VCCustomBuildTool"
 			else
 				return "VCCLX360CompilerTool"
