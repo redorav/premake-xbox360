@@ -2,7 +2,7 @@
 -- xbox360/xbox360_vstudio.lua
 -- Xbox 360 integration for vstudio.
 -- Author: Emilio López
--- Copyright (c) 2018-2018 Jason Perkin and the Premake project
+-- Copyright (c) 2012-2026 Emilio López
 --
 
 	local p = premake

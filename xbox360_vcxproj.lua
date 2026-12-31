@@ -2,7 +2,7 @@
 -- xbox360/xbox360_vcxproj.lua
 -- Xbox 360 integration for vstudio.
 -- Author: Emilio López
--- Copyright (c) 2012-2015 Jason Perkins and the Premake project
+-- Copyright (c) 2012-2026 Emilio López
 --
 
 	local p = premake
@@ -11,12 +11,9 @@
 	local vc2010 = p.vstudio.vc2010
 	local vc200x = p.vstudio.vc200x
 	local vstudio = p.vstudio
-	local project = p.project
-	local config = p.config
-
 
 --
--- Add Xbox 360 tools to vstudio actions.
+-- Add Xbox 360 tools to vstudio actions
 --
 
 	if vstudio.vs2010_architectures ~= nil then
@@ -43,7 +40,7 @@
 	-- TODO We need to do per config global here
 	premake.override(vc2010, "keyword", function(oldfn, cfg)
 	
-		if cfg.system == premake.XBOX360 then			
+		if cfg.system == premake.XBOX360 then
 			vc2010.element("Keyword", nil, "Xbox360Proj")
 		else
 			return oldfn(cfg)
@@ -91,7 +88,7 @@
 	end
 	
 --
--- Depolyment Configuration
+-- Deployment Configuration
 --
 	
 	function xbox360.deployConfig(cfg)
@@ -147,7 +144,7 @@
 	
 	function xbox360.deploymentroot(cfg)
 		if cfg.deploymentroot ~= nil then
-			_p(2,'<RemoteRoot>%s</RemoteRoot>', cfg.deploymentroot)
+			vc2010.element("RemoteRoot", nil, "%s", cfg.deploymentroot)
 		end
 	end
 	
@@ -239,6 +236,10 @@
 		p.pop('</ImageXex>')
 	end
 	
+--
+-- Extend itemDefinitionGroup
+--
+	
 	premake.override(vc2010.elements, "itemDefinitionGroup", function(oldfn, cfg)
 		local elements = oldfn(cfg)
 		if cfg.kind ~= p.UTILITY and cfg.system == premake.XBOX360 then
@@ -304,53 +305,39 @@
 		local elements = oldfn(cfg)
 		if cfg.system == premake.XBOX360 then
 			elements = table.join(elements, {
-				xbox360.registerReservation,
-				xbox360.analyzeStalls,
-				xbox360.callAttributedProfiling,
-				xbox360.trapIntegerDivides,
-				xbox360.prescheduling,
-				xbox360.inlineAssembly,
+				xbox360.compilerProperties
 			})
 		end
 		return elements
 	end)
 	
-	function xbox360.registerReservation(cfg)
+	function xbox360.compilerProperties(cfg)
+	
 		if cfg.registerreservation then
-			_p(3,'<RegisterReservation>%s</RegisterReservation>', cfg.registerreservation)
+			vc2010.element("RegisterReservation", nil, "%s", tostring(cfg.registerreservation))
 		end
-	end
-	
-	function xbox360.analyzeStalls(cfg)
+		
 		if cfg.analyzestalls then
-			_p(3,'<AnalyzeStalls>%s</AnalyzeStalls>', cfg.analyzestalls)
+			vc2010.element("AnalyzeStalls", nil, "%s", tostring(cfg.analyzestalls))
 		end
-	end
-	
-	function xbox360.callAttributedProfiling(cfg)
+		
 		if cfg.callattributedprofiling then
-			_p(3,'<CallAttributedProfiling>%s</CallAttributedProfiling>', cfg.callattributedprofiling:gsub("^%l", string.upper))
+			vc2010.element("CallAttributedProfiling", nil, "%s", (cfg.callattributedprofiling:gsub("^%l", string.upper)))
 		end
-	end
-	
-	function xbox360.trapIntegerDivides(cfg)
+		
 		if cfg.trapintegerdivides then
-			_p(3,'<TrapIntegerDividesOptimization>%s</TrapIntegerDividesOptimization>', cfg.trapintegerdivides)
+			vc2010.element("TrapIntegerDividesOptimization", nil, "%s", tostring(cfg.trapintegerdivides))
 		end
-	end
 	
-	function xbox360.prescheduling(cfg)
 		if cfg.prescheduling then
-			_p(3,'<PreschedulingOptimization>%s</PreschedulingOptimization>', cfg.prescheduling)
+			vc2010.element("PreschedulingOptimization", nil, "%s", tostring(cfg.prescheduling))
 		end
-	end
-	
-	function xbox360.inlineAssembly(cfg)
+		
 		if cfg.inlineassembly then
-			_p(3,'<InlineAssemblyOptimization>%s</InlineAssemblyOptimization>', cfg.inlineassembly)
+			vc2010.element("InlineAssemblyOptimization", nil, "%s", tostring(cfg.inlineassembly))
 		end
-	end
 	
+	end
 	
 --
 -- Target extension
