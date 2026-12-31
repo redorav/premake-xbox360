@@ -1,6 +1,6 @@
 --
 -- xbox360/xbox360_vcxproj.lua
--- Xbox 360 integration for vstudio.
+-- Xbox 360 integration for Visual Studio
 -- Author: Emilio López
 -- Copyright (c) 2012-2026 Emilio López
 --
@@ -13,16 +13,16 @@
 	local vstudio = p.vstudio
 
 --
--- Add Xbox 360 tools to vstudio actions
+-- Register the Xbox 360 platform
 --
 
 	-- Interestingly the Xbox 360 XDK requires VS2010 to be installed but works on any Visual Studio version
 	if vstudio.vs200x_architectures ~= nil then
-		vstudio.vs200x_architectures.xbox360 = "Xbox 360"
+		vstudio.vs200x_architectures[p.XBOX360] = "Xbox 360"
 	end
 
 	if vstudio.vs2010_architectures ~= nil then
-		vstudio.vs2010_architectures.xbox360 = "Xbox 360"
+		vstudio.vs2010_architectures[p.XBOX360] = "Xbox 360"
 	end
 	
 	-- Keep explicit platform names in the configuration and let Premake handle an implicit platform
@@ -429,29 +429,29 @@
 		if cfg.system == premake.XBOX360 then
 			if vstudio.isMakefile(cfg) and not cfg.fake then
 				return { vc200x.VCNMakeTool }
+			else
+				return {
+					-- Use a subset of the common set of tools
+					vc200x.VCPreBuildEventTool,
+					vc200x.VCCustomBuildTool,
+					vc200x.VCXMLDataGeneratorTool,
+					vc200x.VCWebServiceProxyGeneratorTool,
+					vc200x.VCMIDLTool,
+					vc200x.VCCLCompilerTool,
+					vc200x.VCManagedResourceCompilerTool,
+					vc200x.VCResourceCompilerTool,
+					vc200x.VCPreLinkEventTool,
+					vc200x.VCLinkerTool,
+					vc200x.VCALinkTool,
+					vc200x.VCBscMakeTool,
+					vc200x.VCPostBuildEventTool,
+					vc200x.DebuggerTool,
+
+					-- 360 specific
+					xbox360.VCX360ImageTool,
+					xbox360.VCX360DeploymentTool,
+				}
 			end
-		
-			return {
-				-- Use a subset of the common set of tools
-				vc200x.VCPreBuildEventTool,
-				vc200x.VCCustomBuildTool,
-				vc200x.VCXMLDataGeneratorTool,
-				vc200x.VCWebServiceProxyGeneratorTool,
-				vc200x.VCMIDLTool,
-				vc200x.VCCLCompilerTool,
-				vc200x.VCManagedResourceCompilerTool,
-				vc200x.VCResourceCompilerTool,
-				vc200x.VCPreLinkEventTool,
-				vc200x.VCLinkerTool,
-				vc200x.VCALinkTool,
-				vc200x.VCBscMakeTool,
-				vc200x.VCPostBuildEventTool,
-				vc200x.DebuggerTool,
-				
-				-- 360 specific
-				xbox360.VCX360ImageTool,
-				xbox360.VCX360DeploymentTool,
-			}
 		else
 			return oldfn(cfg)
 		end
