@@ -262,6 +262,41 @@
 	end)
 	
 --
+-- Run the Xbox 360 XDK tasks in 32-bit MSBuild
+--
+
+	premake.override(vc2010, "importLanguageTargets", function(oldfn, prj)
+		oldfn(prj)
+
+		if _ACTION >= "vs2022" then
+			for cfg in p.project.eachconfig(prj) do
+				if cfg.system == premake.XBOX360 and cfg.kind ~= p.UTILITY and not vstudio.isMakefile(cfg) then
+					xbox360.msbuildTargets()
+					break
+				end
+			end
+		end
+	end)
+
+	function xbox360.msbuildTargets()
+		-- Replace the dependency lists after Microsoft.Cpp.targets has defined them. The 32-bit child evaluates the same project with the original XDK targets
+		local actions = { "Build", "Rebuild", "Clean" }
+		p.push([[<PropertyGroup Condition="'$(Platform)' == 'Xbox 360' and $([System.Environment]::Is64BitProcess) and '$(DesignTimeBuild)' != 'true' and '$(ConfigurationType)' != 'Makefile' and '$(ConfigurationType)' != 'Utility'">]])
+		p.w([[<_Xbox360MSBuild>&quot;$(MSBuildToolsPath32)\MSBuild.exe&quot; &quot;$(MSBuildProjectFullPath)&quot; /nologo /v:minimal /p:Configuration=&quot;$(Configuration)&quot; /p:Platform=&quot;$(Platform)&quot; /p:BuildProjectReferences=$(BuildProjectReferences) /p:DefaultConsole=&quot;$(DefaultConsole)&quot;</_Xbox360MSBuild>]])
+		for _, action in ipairs(actions) do
+			p.w("<%sDependsOn>Xbox360%s</%sDependsOn>", action, action, action)
+		end
+		p.pop("</PropertyGroup>")
+
+		-- The child builds a project directly, so pass the parent solution paths
+		for _, action in ipairs(actions) do
+			p.push([[<Target Name="Xbox360%s" Condition="'$(_Xbox360MSBuild)' != ''">]], action)
+			p.w([[<Exec Command="$(_Xbox360MSBuild) /t:%s" EnvironmentVariables="SolutionDir=$(SolutionDir);SolutionPath=$(SolutionPath);SolutionName=$(SolutionName);SolutionFileName=$(SolutionFileName);SolutionExt=$(SolutionExt)" />]], action)
+			p.pop("</Target>")
+		end
+	end
+
+--
 -- Extend clCompile
 --
 
