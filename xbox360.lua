@@ -19,8 +19,8 @@ if not p.modules.xbox360 then
 	end
 
 	include("xbox360_vcxproj.lua")
-	include("xbox360_sln2005.lua")
 	include("xbox360_vstudio.lua")
+	
 end
 
 return p.modules.xbox360
